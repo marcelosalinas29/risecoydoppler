@@ -151,13 +151,11 @@ const DailyView = ({ appointments, selectedDate, doctorSlots, patientsWithHistor
   const rescheduleAvailableSlots = useMemo(() => {
     if (!rescheduleTarget) return [];
     const rescheduleDateStr0 = format(rescheduleDate, 'yyyy-MM-dd');
-    // Horarios reales del médico del turno ese día (con excepciones y vacaciones); si no atiende, los de todos los médicos
-    const doctorId = rescheduleTarget.doctorId
-      || (selectedDoctorId && selectedDoctorId !== 'all' ? selectedDoctorId : (doctors.length === 1 ? doctors[0].userId : null));
-    let slots: string[] = doctorId ? slotsOnDate(doctorId, rescheduleDateStr0) : [];
-    if (slots.length === 0) {
-      slots = [...new Set(doctors.flatMap((d) => slotsOnDate(d.userId, rescheduleDateStr0)))].sort();
-    }
+    // Horarios de TODOS los médicos combinados ese día (no solo el médico que ya tenía el
+    // turno): el paciente en general no tiene preferencia de médico, así que un horario que
+    // atiende cualquier médico se puede ofrecer para trasladar — handleReschedule ya reasigna
+    // solo el médico correcto al confirmar, y avisa si cambia.
+    let slots: string[] = [...new Set(doctors.flatMap((d) => slotsOnDate(d.userId, rescheduleDateStr0)))].sort();
     if (slots.length === 0 && doctorSlots && doctorSlots.length > 0 && rescheduleDateStr0 === dateStr) {
       slots = [...doctorSlots];
     }
@@ -351,8 +349,14 @@ const DailyView = ({ appointments, selectedDate, doctorSlots, patientsWithHistor
           return;
         }
       }
-      await rescheduleAppointment(rescheduleTarget.id, newDate, rescheduleTime, newDoctorId && newDoctorId !== rescheduleTarget.doctorId ? newDoctorId : undefined);
-      toast.success(`Cita trasladada al ${format(rescheduleDate, "d 'de' MMMM", { locale: es })} a las ${rescheduleTime}`);
+      const doctorChanged = !!newDoctorId && newDoctorId !== (rescheduleTarget.doctorId || '');
+      await rescheduleAppointment(rescheduleTarget.id, newDate, rescheduleTime, doctorChanged ? newDoctorId : undefined);
+      const when = `al ${format(rescheduleDate, "d 'de' MMMM", { locale: es })} a las ${rescheduleTime}`;
+      if (doctorChanged) {
+        toast.success(`Cita trasladada ${when}. A esa hora atiende ${doctorName(newDoctorId)}: se reasignó el médico automáticamente.`);
+      } else {
+        toast.success(`Cita trasladada ${when}`);
+      }
       setRescheduleTarget(null);
       setRescheduleTime('');
     } catch (err: any) {
