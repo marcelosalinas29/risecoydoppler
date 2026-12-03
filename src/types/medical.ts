@@ -531,19 +531,89 @@ export function formatEdad(fechaNacimiento?: string | Date | null, fallbackYears
   return '';
 }
 
-/** 
- * Calculate study duration in minutes based on study type.
- * Doppler / Obstétrica Morfológica / Obstétrica TN / Scan Fetal → 20 min
- * Combinados con Doppler → 20 min
- * Punción / biopsia guiada por ecografía → 30 min (3 turnos)
- * Otherwise → uses the doctor's base interval (default 10)
+/**
+ * Región anatómica de cada estudio oficial (ver STUDY_TYPES), para calcular
+ * cuántos turnos ocupa una combinación de varios estudios en un mismo turno.
+ * Los estudios de una misma región se hacen "en el mismo lugar" (no hace
+ * falta más tiempo por combinarlos); los de regiones distintas sí.
  */
-export function getStudyDuration(studyType: string, baseInterval: number = 10): number {
-  if (!studyType) return baseInterval;
-  const upper = studyType.toUpperCase();
-  const parts = upper.split(/\s*\+\s*/).map(s => s.trim()).filter(Boolean);
+const STUDY_REGIONS: Record<string, string> = {
+  'Ecografía Abdominal': 'abdomino_pelvico',
+  'Ecografía Hepatobiliopancreática (Abdomen Superior)': 'abdomino_pelvico',
+  'Ecografía de Pared Abdominal': 'abdomino_pelvico',
+  'Ecografía Renal': 'abdomino_pelvico',
+  'Ecografía Renal y Vesicoprostática': 'abdomino_pelvico',
+  'Ecografía Vesical': 'abdomino_pelvico',
+  'Ecografía Prostática': 'abdomino_pelvico',
+  'Ecografía Vesical y Prostática': 'abdomino_pelvico',
+  'Ecografía Pélvica': 'abdomino_pelvico',
+  'Doppler Renal': 'abdomino_pelvico',
+  'Doppler Aorta Abdominal': 'abdomino_pelvico',
+  'Doppler Hepático': 'abdomino_pelvico',
+  'Ecografía Tiroidea': 'cuello',
+  'Ecografía de Partes Blandas de Cuello': 'cuello',
+  'Doppler Tiroideo': 'cuello',
+  'Doppler Arterial de Vasos de Cuello': 'cuello',
+  'Doppler Venoso de Vasos de Cuello': 'cuello',
+  'Doppler de Troncos Supraaórticos': 'cuello',
+  'Doppler de Sustancia Nigra': 'cuello',
+  'Ecografía Mamaria': 'mama',
+  'Ecografía Ginecológica': 'ginecologico',
+  'Ecografía Ginecológica Transvaginal': 'ginecologico',
+  'Ecografía Mamaria y Ecografía Ginecológica Transvaginal': 'mama_ginecologico',
+  'Ecografía Ginecológica con Recuento Folicular': 'ginecologico',
+  'Ecografía Ginecológica con Monitoreo de la Ovulación': 'ginecologico',
+  'Doppler Ginecológico Transvaginal': 'ginecologico',
+  'Ecografía Obstétrica': 'obstetrico',
+  'Ecografía Obstétrica Morfológica': 'obstetrico',
+  'Ecografía Obstétrica TN': 'obstetrico',
+  'TN y Doppler Uterino': 'obstetrico',
+  'Ecografía Obstétrica 3D': 'obstetrico',
+  'Ecografía Obstétrica 4D': 'obstetrico',
+  'Ecografía Obstétrica 5D': 'obstetrico',
+  'Doppler Materno-Fetal': 'obstetrico',
+  'Ecografía Testicular': 'urologico_masculino',
+  'Doppler Testicular': 'urologico_masculino',
+  'Doppler Peneano': 'urologico_masculino',
+  'Doppler Oftálmico': 'ocular',
+  'Ecografía Ocular': 'ocular',
+  'Doppler de Arterias Temporales': 'temporal',
+  'Ecografía de Partes Blandas': 'partes_blandas',
+  'Doppler de Partes Blandas': 'partes_blandas',
+  'Ecografía Muscular': 'partes_blandas',
+  'Ecografía Articular': 'partes_blandas',
+  'Doppler Power Articular': 'partes_blandas',
+  'Ecografía de Tejido Celular Subcutáneo': 'partes_blandas',
+  'Ecografía de Hombro': 'hombro',
+  'Ecografía de Tendón de Aquiles': 'aquiles',
+  'Ecografía de Rodilla': 'rodilla',
+  'Ecografía de Muñeca': 'muneca',
+  'Ecografía de Tobillo': 'tobillo',
+  'Ecografía de Codo': 'codo',
+  'Ecografía de Caderas': 'caderas',
+  'Ecografía Pleural': 'pleural',
+  'Ecografía Cerebral Transfontanelar': 'cerebral',
+  'Doppler Arterial de Miembros Inferiores': 'mmii',
+  'Doppler Venoso de Miembros Inferiores (TVP)': 'mmii',
+  'Doppler Venoso de Miembros Inferiores (Insuficiencia / Mapeo)': 'mmii',
+  'Doppler Arterial de Miembros Superiores': 'mmss',
+  'Doppler Venoso de Miembros Superiores': 'mmss',
+  'Test de Función Endotelial': 'funcional',
+  'Punción Aspiración con Aguja Fina (PAAF) guiada por Ecografía': 'procedimiento',
+  'Biopsia con Aguja Gruesa (Trucut) guiada por Ecografía': 'procedimiento',
+};
 
-  const isSpecial = (s: string) =>
+/** Región de un estudio (ya en mayúsculas, como lo arma getStudyDuration). Si no es un estudio oficial catalogado, cada uno cuenta como su propia región (no se asume que comparte lugar con otro). */
+function studyRegion(upperPart: string): string {
+  const norm = normalizeForMatch(upperPart);
+  const official = STUDY_TYPES.find((t) => normalizeForMatch(t) === norm);
+  return (official && STUDY_REGIONS[official]) || `freeform:${norm}`;
+}
+
+/** Peso (en turnos) de UN estudio individual, sin combinar con otros. */
+function studyWeight(s: string): number {
+  if (s.includes('PUNCIÓN') || s.includes('PUNCION') || s.includes('BIOPSIA') || s.includes('PAAF') || s.includes('TRUCUT')) return 3;
+  if (
     s.includes('DOPPLER') ||
     s.includes('MORFOLÓGICA') ||
     s.includes('MORFOLOGICA') ||
@@ -556,15 +626,43 @@ export function getStudyDuration(studyType: string, baseInterval: number = 10): 
     s.includes('TEST DE FUNCION ENDOTELIAL') ||
     // Ecografía obstétrica 3D/4D/5D (volumétrica): igual que el Doppler,
     // ocupa el doble de tiempo/turnos que una ecografía común.
-    /(^|\s)[345]D(\s|$)/.test(s);
+    /(^|\s)[345]D(\s|$)/.test(s)
+  ) return 2;
+  return 1;
+}
 
-  // Punciones y biopsias guiadas por ecografía: 3 turnos (30 min)
-  const isTriple = (s: string) =>
-    s.includes('PUNCIÓN') || s.includes('PUNCION') || s.includes('BIOPSIA') || s.includes('PAAF') || s.includes('TRUCUT');
+/**
+ * Calcula cuántos turnos ocupa un turno, incluso con varios estudios
+ * combinados (separados por "+"):
+ *  1. Cada estudio tiene un peso: normal = 1, Doppler/Morfológica/TN/Scan
+ *     Fetal/3D-4D-5D = 2, Punción/Biopsia = 3.
+ *  2. Se agrupan por región anatómica (ver STUDY_REGIONS); dentro de la
+ *     misma región se toma el peso MÁXIMO, no se suma (ej. Doppler arterial
+ *     + venoso del mismo miembro siguen pesando 2, no 4).
+ *  3. El turno nunca pesa menos que su región más pesada ("ancla"); por
+ *     encima de eso, sumar regiones distintas va agregando turnos de a poco
+ *     (cada 2 "puntos" de peso combinado suman un turno más), nunca de golpe.
+ *  4. Tope absoluto: 3 turnos (30 min con el intervalo habitual de 10), por
+ *     más estudios distintos que se combinen en un mismo turno.
+ */
+export function getStudyDuration(studyType: string, baseInterval: number = 10): number {
+  if (!studyType) return baseInterval;
+  const upper = studyType.toUpperCase();
+  const parts = upper.split(/\s*\+\s*/).map(s => s.trim()).filter(Boolean);
+  if (parts.length === 0) return baseInterval;
 
-  if (parts.some(isTriple)) return 30;
-  if (parts.some(isSpecial)) return 20;
-  return baseInterval;
+  const weightByRegion = new Map<string, number>();
+  for (const part of parts) {
+    const region = studyRegion(part);
+    const weight = studyWeight(part);
+    weightByRegion.set(region, Math.max(weightByRegion.get(region) || 0, weight));
+  }
+  const weights = [...weightByRegion.values()];
+  const anchor = Math.max(...weights);
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  const slots = Math.min(3, Math.max(anchor, Math.ceil(totalWeight / 2)));
+
+  return slots * baseInterval;
 }
 
 /** Format study type string: replace "+" with "," and last with "y" */

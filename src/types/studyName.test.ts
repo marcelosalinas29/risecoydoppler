@@ -72,6 +72,50 @@ describe('ecografías obstétricas 3D/4D/5D: variantes de escritura y doble turn
   });
 });
 
+describe('turnos combinados: varios estudios en un mismo turno (getStudyDuration)', () => {
+  const slots = (studyType: string) => getStudyDuration(studyType, 10) / 10;
+
+  it('misma región anatómica: no importa cuántos estudios, sigue siendo 1 turno', () => {
+    expect(slots('Ecografía Abdominal + Ecografía Renal + Ecografía Vesical')).toBe(1);
+  });
+  it('hasta 2 estudios en regiones distintas: 1 turno', () => {
+    expect(slots('Ecografía Mamaria + Ecografía Ginecológica Transvaginal')).toBe(1);
+  });
+  it('3 a 4 estudios en regiones distintas: 2 turnos', () => {
+    expect(slots('Ecografía Mamaria + Ecografía Abdominal + Ecografía Ginecológica Transvaginal')).toBe(2);
+    expect(slots('Ecografía Tiroidea + Ecografía Mamaria + Ecografía Abdominal + Ecografía Ginecológica Transvaginal')).toBe(2);
+  });
+  it('5 o más estudios en regiones distintas: 3 turnos (tope)', () => {
+    expect(slots('Ecografía Tiroidea + Ecografía de Rodilla + Ecografía Mamaria + Ecografía Abdominal + Ecografía Ginecológica Transvaginal')).toBe(3);
+  });
+  it('Doppler + un estudio normal más: sigue en 2 turnos (el Doppler ya los cubre)', () => {
+    expect(slots('Doppler Renal + Ecografía Tiroidea')).toBe(2);
+    expect(slots('Doppler Renal + Ecografía Mamaria + Ecografía Ginecológica Transvaginal')).toBe(2);
+  });
+  it('Doppler + varios estudios normales de distintas regiones: 3 turnos', () => {
+    // Doppler Testicular no comparte región con ninguno de los otros 4, para aislar el caso.
+    expect(slots('Doppler Testicular + Ecografía Abdominal + Ecografía Mamaria + Ecografía Tiroidea + Ecografía Renal')).toBe(3);
+  });
+  it('Doppler combinado con otro estudio de la MISMA región: se absorbe (no suma región aparte)', () => {
+    expect(slots('Doppler Renal + Ecografía Abdominal')).toBe(2);
+  });
+  it('dos Doppler de regiones distintas: sigue siendo 1 turno de Doppler (2 turnos)', () => {
+    expect(slots('Doppler Testicular + Doppler Tiroideo')).toBe(2);
+  });
+  it('tres Doppler de regiones distintas: Doppler + un turno normal más (3 turnos)', () => {
+    expect(slots('Doppler Arterial de Vasos de Cuello + Doppler Aorta Abdominal + Doppler Arterial de Miembros Inferiores')).toBe(3);
+  });
+  it('combinación extrema (varios Doppler + varios estudios normales): tope absoluto de 3 turnos', () => {
+    expect(slots('Doppler Arterial de Miembros Inferiores + Doppler Venoso de Miembros Inferiores (TVP) + Ecografía Abdominal + Ecografía Mamaria + Ecografía Ginecológica Transvaginal + Ecografía Tiroidea')).toBe(3);
+  });
+  it('un estudio solo sigue funcionando igual que antes (sin combinar)', () => {
+    expect(slots('Doppler Renal')).toBe(2);
+    expect(slots('Ecografía Obstétrica 5D')).toBe(2);
+    expect(slots('Punción Aspiración con Aguja Fina (PAAF) guiada por Ecografía')).toBe(3);
+    expect(slots('Ecografía Abdominal')).toBe(1);
+  });
+});
+
 describe('partes blandas con cantidad (ej. "PB x2")', () => {
   it('reconoce "partes blandas" sin abreviar', () => {
     expect(resolveStudyTypeText('partes blandas')).toEqual({ kind: 'matched', canonical: 'Ecografía de Partes Blandas' });
