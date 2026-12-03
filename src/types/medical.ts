@@ -209,21 +209,45 @@ const STUDY_TYPE_SYNONYMS: Record<string, string> = {
   'ECOGRAFIA OBSTETRICA MORFOLOGICA': 'Ecografía Obstétrica Morfológica',
   'MORFOLOGICA': 'Ecografía Obstétrica Morfológica',
   '5D': 'Ecografía Obstétrica 5D',
+  '5 D': 'Ecografía Obstétrica 5D',
+  'ECO 5D': 'Ecografía Obstétrica 5D',
+  'ECO EN 5D': 'Ecografía Obstétrica 5D',
   'ECOGRAFIA 5D': 'Ecografía Obstétrica 5D',
+  'ECOGRAFIA EN 5D': 'Ecografía Obstétrica 5D',
+  'OBSTETRICA 5D': 'Ecografía Obstétrica 5D',
   'ECOGRAFIA OBSTETRICA 5D': 'Ecografía Obstétrica 5D',
+  'ECOGRAFIA OBSTETRICA EN 5D': 'Ecografía Obstétrica 5D',
+  'VOLUMETRICA': 'Ecografía Obstétrica 5D',
+  'ECOGRAFIA VOLUMETRICA': 'Ecografía Obstétrica 5D',
+  'ECOGRAFIA OBSTETRICA VOLUMETRICA': 'Ecografía Obstétrica 5D',
   '4D': 'Ecografía Obstétrica 4D',
+  '4 D': 'Ecografía Obstétrica 4D',
+  'ECO 4D': 'Ecografía Obstétrica 4D',
+  'ECO EN 4D': 'Ecografía Obstétrica 4D',
   'ECOGRAFIA 4D': 'Ecografía Obstétrica 4D',
+  'ECOGRAFIA EN 4D': 'Ecografía Obstétrica 4D',
+  'OBSTETRICA 4D': 'Ecografía Obstétrica 4D',
   'ECOGRAFIA OBSTETRICA 4D': 'Ecografía Obstétrica 4D',
+  'ECOGRAFIA OBSTETRICA EN 4D': 'Ecografía Obstétrica 4D',
   '3D': 'Ecografía Obstétrica 3D',
+  '3 D': 'Ecografía Obstétrica 3D',
+  'ECO 3D': 'Ecografía Obstétrica 3D',
+  'ECO EN 3D': 'Ecografía Obstétrica 3D',
   'ECOGRAFIA 3D': 'Ecografía Obstétrica 3D',
+  'ECOGRAFIA EN 3D': 'Ecografía Obstétrica 3D',
+  'OBSTETRICA 3D': 'Ecografía Obstétrica 3D',
   'ECOGRAFIA OBSTETRICA 3D': 'Ecografía Obstétrica 3D',
+  'ECOGRAFIA OBSTETRICA EN 3D': 'Ecografía Obstétrica 3D',
   'TN': 'Ecografía Obstétrica TN',
   'ECOGRAFIA OBSTETRICA TN': 'Ecografía Obstétrica TN',
   'TB': 'Ecografía de Partes Blandas',
   'PB': 'Ecografía de Partes Blandas',
   'PARTES': 'Ecografía de Partes Blandas',
+  'PARTES BLANDAS': 'Ecografía de Partes Blandas',
   'ECOGRAFIA TB': 'Ecografía de Partes Blandas',
   'ECOGRAFIA PB': 'Ecografía de Partes Blandas',
+  'ECOGRAFIA PARTES BLANDAS': 'Ecografía de Partes Blandas',
+  'ECOGRAFIA DE PARTES BLANDAS': 'Ecografía de Partes Blandas',
   'TEJIDOS BLANDOS': 'Ecografía de Partes Blandas',
   'ECOGRAFIA DE TEJIDOS BLANDOS': 'Ecografía de Partes Blandas',
   'ECOGRAFIA DE TEJIDO BLANDO': 'Ecografía de Partes Blandas',
@@ -335,6 +359,18 @@ export type StudyTextResolution =
   | { kind: 'freeform'; text: string };
 
 /**
+ * Las secretarias a veces anotan cuántas zonas de partes blandas pidió el
+ * médico tratante (ej. "PB x2", "Partes Blandas x3"): esa cantidad no cambia
+ * QUÉ estudio es (sigue siendo Ecografía de Partes Blandas), así que se
+ * ignora al reconocerlo. El médico elige a mano, al informar, cuántas y
+ * cuáles plantillas precargadas usar, independientemente de la cantidad
+ * anotada acá.
+ */
+function stripQuantityMarker(norm: string): string {
+  return norm.replace(/\s*[X×]\s*\d+\s*$/, '').trim();
+}
+
+/**
  * Analiza lo que escribió la secretaria en el campo de texto libre y decide
  * qué hacer: reconocerlo y traducirlo al nombre oficial, dejarlo pasar tal
  * cual (si no hay ninguna coincidencia, es un estudio realmente nuevo/raro),
@@ -345,21 +381,35 @@ export function resolveStudyTypeText(raw: string): StudyTextResolution {
   if (!trimmed) return { kind: 'empty' };
   const norm = normalizeForMatch(trimmed);
   if (norm === 'ECOGRAFIA' || norm === 'ECO') return { kind: 'bare' };
-  if (STUDY_TYPE_NEEDS_CONFIRMATION[norm]) {
-    return { kind: 'needs_confirmation', suggestion: STUDY_TYPE_NEEDS_CONFIRMATION[norm] };
+
+  const tryResolve = (n: string): StudyTextResolution | null => {
+    if (STUDY_TYPE_NEEDS_CONFIRMATION[n]) {
+      return { kind: 'needs_confirmation', suggestion: STUDY_TYPE_NEEDS_CONFIRMATION[n] };
+    }
+    if (STUDY_TYPE_SYNONYMS[n]) return { kind: 'matched', canonical: STUDY_TYPE_SYNONYMS[n] };
+    // ¿Ya es exactamente uno de los nombres oficiales (con otra may/min o tildes)?
+    const exact = STUDY_TYPES.find((t) => normalizeForMatch(t) === n);
+    if (exact) return { kind: 'matched', canonical: exact };
+    // Última chance antes de darlo por texto libre: si coincide, sin ambigüedad,
+    // con el nombre de un solo estudio de la lista (coincidencia parcial), se
+    // toma ese. Si hay más de uno que coincide, queda como texto libre (mejor
+    // pedir que se aclare que adivinar mal).
+    if (n.length >= 4) {
+      const partial = STUDY_TYPES.filter((t) => normalizeForMatch(t).includes(n));
+      if (partial.length === 1) return { kind: 'matched', canonical: partial[0] };
+    }
+    return null;
+  };
+
+  const direct = tryResolve(norm);
+  if (direct) return direct;
+
+  const normNoQty = stripQuantityMarker(norm);
+  if (normNoQty !== norm) {
+    const withoutQty = tryResolve(normNoQty);
+    if (withoutQty) return withoutQty;
   }
-  if (STUDY_TYPE_SYNONYMS[norm]) return { kind: 'matched', canonical: STUDY_TYPE_SYNONYMS[norm] };
-  // ¿Ya es exactamente uno de los nombres oficiales (con otra may/min o tildes)?
-  const exact = STUDY_TYPES.find((t) => normalizeForMatch(t) === norm);
-  if (exact) return { kind: 'matched', canonical: exact };
-  // Última chance antes de darlo por texto libre: si coincide, sin ambigüedad,
-  // con el nombre de un solo estudio de la lista (coincidencia parcial), se
-  // toma ese. Si hay más de uno que coincide, queda como texto libre (mejor
-  // pedir que se aclare que adivinar mal).
-  if (norm.length >= 4) {
-    const partial = STUDY_TYPES.filter((t) => normalizeForMatch(t).includes(norm));
-    if (partial.length === 1) return { kind: 'matched', canonical: partial[0] };
-  }
+
   return { kind: 'freeform', text: trimmed };
 }
 
@@ -503,7 +553,10 @@ export function getStudyDuration(studyType: string, baseInterval: number = 10): 
     s.includes('SCAN FETAL') ||
     s.includes('DOPPLER MATERNO') ||
     s.includes('TEST DE FUNCIÓN ENDOTELIAL') ||
-    s.includes('TEST DE FUNCION ENDOTELIAL');
+    s.includes('TEST DE FUNCION ENDOTELIAL') ||
+    // Ecografía obstétrica 3D/4D/5D (volumétrica): igual que el Doppler,
+    // ocupa el doble de tiempo/turnos que una ecografía común.
+    /(^|\s)[345]D(\s|$)/.test(s);
 
   // Punciones y biopsias guiadas por ecografía: 3 turnos (30 min)
   const isTriple = (s: string) =>
