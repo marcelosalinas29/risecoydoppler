@@ -32,10 +32,10 @@ import { toast } from 'sonner';
 import jsPDF from 'jspdf';
 import QRCode from 'qrcode';
 import clinicLogo from '@/assets/clinic-logo.png';
-import nexoSymbol from '@/assets/nexo-symbol-dark.png';
 import signatureMarceloSalinas from '@/assets/signatures/marcelosalinas29.png';
 import signatureMarimar from '@/assets/signatures/marimarschreiber.png';
 import { supabase } from '@/integrations/supabase/client';
+import { downloadConstanciaPDF, sendConstanciaViaWhatsApp } from '@/lib/constancia';
 
 const SIGNATURE_IMAGES: Record<string, string> = {
   'marcelosalinas29@gmail.com': signatureMarceloSalinas,
@@ -1012,120 +1012,23 @@ const AppointmentPage = () => {
   };
 
   // ====== CONSTANCIA DE ASISTENCIA (A5) ======
-  // Documento corto e independiente del informe: no lleva detalle del
-  // estudio ni depende de que el informe ya esté escrito. Disponible
-  // siempre, sea cual sea el estado del turno (pendiente, en estudio,
-  // informado), porque el paciente puede necesitarla aunque el estudio
-  // se haya pospuesto.
-  const buildConstanciaDoc = async (): Promise<jsPDF> => {
-    if (!appointment) throw new Error('No appointment');
-    const currentAppointment = getAppointment(id || '') || appointment;
-
-    const doc = new jsPDF({ unit: 'mm', format: 'a5' });
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-    const margin = 16;
-    const contentWidth = pageWidth - margin * 2;
-
-    // Encabezado: logo DMR a la izquierda, símbolo Nexo Imagen a la derecha
-    try {
-      const dmrImg = await loadImage(clinicLogo);
-      const dmrRatio = dmrImg.naturalWidth / dmrImg.naturalHeight;
-      const dmrH = 15;
-      doc.addImage(clinicLogo, 'PNG', margin, 13, dmrH * dmrRatio, dmrH);
-    } catch { /* logo opcional */ }
-    try {
-      const symSize = 11;
-      doc.addImage(nexoSymbol, 'PNG', pageWidth - margin - symSize, 13, symSize, symSize);
-    } catch { /* logo opcional */ }
-
-    doc.setDrawColor(37, 99, 135);
-    doc.setLineWidth(0.6);
-    doc.line(margin, 33, pageWidth - margin, 33);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(13.5);
-    doc.setTextColor(20, 41, 77);
-    doc.text('CONSTANCIA DE ASISTENCIA', pageWidth / 2, 45, { align: 'center' });
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(92, 108, 130);
-    doc.text('Ecografía y Doppler · Diagnóstico Médico Reconquista', pageWidth / 2, 51, { align: 'center' });
-
-    // Cuerpo (texto justificado)
-    const [ay, am, ad] = currentAppointment.date.split('-').map(Number);
-    const fechaLarga = format(new Date(ay, am - 1, ad), "d 'de' MMMM 'de' yyyy", { locale: es });
-    const dniTxt = currentAppointment.patient.dni ? `, DNI ${currentAppointment.patient.dni},` : ',';
-    const bodyText =
-      `Se deja constancia de que ${currentAppointment.patient.name.toUpperCase()}${dniTxt} ` +
-      `concurrió en el día de la fecha, ${fechaLarga}, a las ${currentAppointment.time} hs, ` +
-      `a realizarse un estudio de control en este consultorio.\n\n` +
-      `Se extiende la presente a solicitud del paciente, para los fines que estime corresponder.`;
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.setTextColor(28, 42, 63);
-    doc.text(bodyText, margin, 66, { align: 'justify', maxWidth: contentWidth, lineHeightFactor: 1.55 } as any);
-
-    // Firma: siempre la del médico que atiende (si el turno ya tiene un
-    // informe de otro médico, firma ese; si no, firma el usuario logueado)
-    let pdfProfile = profile;
-    let pdfEmail = user?.email || '';
-    if (currentAppointment.reportedBy && currentAppointment.reportedBy !== user?.id) {
-      const { data: doctorProfile } = await supabase
-        .from('profiles').select('*').eq('user_id', currentAppointment.reportedBy).single();
-      if (doctorProfile) { pdfProfile = doctorProfile as any; pdfEmail = (doctorProfile as any).email || ''; }
-    }
-    const signatureImgSrc = SIGNATURE_IMAGES[pdfEmail];
-
-    const signBlockWidth = 58;
-    const signX = pageWidth - margin - signBlockWidth;
-    let y = pageHeight - 44;
-
-    if (signatureImgSrc) {
-      try {
-        const sigImg = await loadImage(signatureImgSrc);
-        const sigRatio = sigImg.naturalWidth / sigImg.naturalHeight;
-        let sigW = 30;
-        let sigH = sigW / sigRatio;
-        if (sigH > 14) { sigH = 14; sigW = sigH * sigRatio; }
-        doc.addImage(signatureImgSrc, 'PNG', signX + (signBlockWidth - sigW) / 2, y, sigW, sigH);
-        y += sigH + 2;
-      } catch { /* sin firma digital cargada para este médico */ }
-    }
-
-    doc.setDrawColor(20, 41, 77);
-    doc.setLineWidth(0.3);
-    doc.line(signX, y, signX + signBlockWidth, y);
-
-    const sigText = pdfProfile?.signature_text || pdfProfile?.full_name || 'Dr. Salinas A. Marcelo';
-    doc.setFont('times', 'bolditalic');
-    doc.setFontSize(9.5);
-    doc.setTextColor(20, 41, 77);
-    doc.text(sigText, signX + signBlockWidth / 2, y + 5, { align: 'center' });
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(92, 108, 130);
-    doc.text(pdfProfile?.license_numbers || 'MN 134217  MP 7298', signX + signBlockWidth / 2, y + 9.5, { align: 'center' });
-
-    // Sin sello aparte: la firma digital + nombre + matrícula ya cumplen
-    // esa función (lo decidió así Marce, para no duplicar innecesariamente).
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(134, 148, 168);
-    doc.text('Reconquista, Santa Fe · Tel. 3482437948 · WhatsApp 3482244516', pageWidth / 2, pageHeight - 9, { align: 'center' });
-
-    return doc;
+  // La lógica de la constancia (A5) vive en src/lib/constancia.ts para
+  // poder usarse también desde la agenda (DailyView), sin entrar al turno.
+  const constanciaOpts = () => {
+    const currentAppointment = getAppointment(id || '') || appointment!;
+    return {
+      appointment: currentAppointment,
+      currentUserId: user?.id,
+      currentUserEmail: user?.email,
+      currentProfile: profile,
+      supabase,
+    };
   };
 
   const generateConstanciaPDF = async () => {
     if (!appointment) return;
     try {
-      const doc = await buildConstanciaDoc();
-      doc.save(`Constancia_${appointment.patient.name.replace(/\s/g, '_')}_${appointment.date}.pdf`);
+      await downloadConstanciaPDF(constanciaOpts());
       toast.success('Constancia generada');
     } catch (err: any) {
       console.error('Error al generar constancia:', err?.message || err, err?.stack || '');
@@ -1135,56 +1038,12 @@ const AppointmentPage = () => {
 
   const sendConstanciaWhatsApp = async () => {
     if (!appointment) return;
-    if (!appointment.patient.phone) {
-      toast.error('Falta el teléfono del paciente. Completalo antes de enviar la constancia.');
-      return;
-    }
-
-    const waWindow = window.open('about:blank', '_blank');
     toast.info('Generando constancia...');
-
     try {
-      const doc = await buildConstanciaDoc();
-      const storagePath = `constancia_${appointment.id}.pdf`;
-      const pdfBlob = doc.output('blob');
-      const { error: uploadError } = await supabase.storage
-        .from('reports')
-        .upload(storagePath, pdfBlob, { contentType: 'application/pdf', upsert: true });
-      if (uploadError) throw uploadError;
-
-      const { data: urlData, error: signError } = await supabase.storage
-        .from('reports')
-        .createSignedUrl(storagePath, 60 * 60 * 24 * 365 * 10);
-      if (signError || !urlData) throw signError || new Error('No se pudo generar el link de la constancia.');
-
-      let phone = appointment.patient.phone.replace(/[\s\-\(\)\.\+]/g, '');
-      if (phone.startsWith('549')) {
-        // ya correcto
-      } else if (phone.startsWith('54')) {
-        phone = '549' + phone.substring(2);
-      } else {
-        if (phone.startsWith('0')) phone = phone.substring(1);
-        phone = phone.replace(/^(\d{2,4})15(\d{6,})$/, '$1$2');
-        phone = '549' + phone;
-      }
-      phone = phone.replace(/\D/g, '');
-
-      const [wy, wm, wd] = appointment.date.split('-').map(Number);
-      const whatsappDate = format(new Date(wy, wm - 1, wd), "d/MM/yyyy");
-      const message = encodeURIComponent(
-        `*ECOGRAFÍA Y DOPPLER*\n*Diagnóstico Médico Reconquista*\n\nConstancia de asistencia de ${appointment.patient.name}\nFecha: ${whatsappDate}\n\n📄 *Descargá tu constancia aquí:*\n${urlData.signedUrl}`
-      );
-      const waUrl = `https://wa.me/${phone}?text=${message}`;
-
-      if (waWindow && !waWindow.closed) {
-        waWindow.location.href = waUrl;
-      } else {
-        window.location.href = waUrl;
-      }
+      await sendConstanciaViaWhatsApp(constanciaOpts());
       toast.success('WhatsApp abierto con la constancia');
     } catch (err: any) {
       console.error('Error al enviar constancia:', err?.message || err, err?.stack || '');
-      if (waWindow && !waWindow.closed) waWindow.close();
       toast.error(`Error al generar o enviar la constancia: ${err?.message || 'Error desconocido'}`);
     }
   };

@@ -15,9 +15,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useClinicStore } from '@/store/useClinicStore';
 import { useScheduleStore } from '@/store/useScheduleStore';
 import { toast } from 'sonner';
-import { Save, Edit2, X, ClipboardList, Plus, Trash2, CalendarDays, UserCheck, Lock } from 'lucide-react';
+import { Save, Edit2, X, ClipboardList, Plus, Trash2, CalendarDays, UserCheck, Lock, IdCard, Download, Send } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { supabase } from '@/integrations/supabase/client';
+import { downloadConstanciaPDF, sendConstanciaViaWhatsApp } from '@/lib/constancia';
 import PatientHistoryModal from '@/components/PatientHistoryModal';
 import InlineAppointmentForm from '@/components/InlineAppointmentForm';
 import {
@@ -135,7 +138,26 @@ const DailyView = ({ appointments, selectedDate, doctorSlots, patientsWithHistor
   const [historyPatientDni, setHistoryPatientDni] = useState('');
   const [historyPatientName, setHistoryPatientName] = useState('');
   const [historyAdding, setHistoryAdding] = useState(false);
-  const { isViewer, role } = useAuth();
+  const { isViewer, role, user, profile } = useAuth();
+
+  const generateConstanciaForApt = async (apt: Appointment) => {
+    try {
+      await downloadConstanciaPDF({ appointment: apt, currentUserId: user?.id, currentUserEmail: user?.email, currentProfile: profile, supabase });
+      toast.success('Constancia generada');
+    } catch (err: any) {
+      toast.error(`Error al crear la constancia: ${err?.message || 'Error desconocido'}`);
+    }
+  };
+
+  const sendConstanciaForApt = async (apt: Appointment) => {
+    toast.info('Generando constancia...');
+    try {
+      await sendConstanciaViaWhatsApp({ appointment: apt, currentUserId: user?.id, currentUserEmail: user?.email, currentProfile: profile, supabase });
+      toast.success('WhatsApp abierto con la constancia');
+    } catch (err: any) {
+      toast.error(`Error al generar o enviar la constancia: ${err?.message || 'Error desconocido'}`);
+    }
+  };
   const canUpload = !!role && !isViewer;
   const [preAppointmentSlot, setPreAppointmentSlot] = useState<string | null>(null);
 
@@ -719,6 +741,27 @@ const DailyView = ({ appointments, selectedDate, doctorSlots, patientsWithHistor
                                   </Button>
                                 </>
                               )}
+                              {/* Constancia de asistencia: siempre disponible, incluso con el
+                                  turno bloqueado (enviado), porque no toca el informe ni el turno. */}
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost" size="sm" className="h-8 w-8 p-0"
+                                    onClick={(e) => e.stopPropagation()}
+                                    title="Constancia de asistencia"
+                                  >
+                                    <IdCard className="w-3 h-3 text-primary" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                                  <DropdownMenuItem onClick={() => generateConstanciaForApt(apt)}>
+                                    <Download className="w-3.5 h-3.5 mr-2" />Descargar constancia (PDF)
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => sendConstanciaForApt(apt)}>
+                                    <Send className="w-3.5 h-3.5 mr-2" />Enviar constancia por WhatsApp
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                             </div>
                           )}
                         </td>
