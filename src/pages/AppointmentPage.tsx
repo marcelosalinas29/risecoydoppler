@@ -1110,18 +1110,8 @@ const AppointmentPage = () => {
     doc.setTextColor(92, 108, 130);
     doc.text(pdfProfile?.license_numbers || 'MN 134217  MP 7298', signX + signBlockWidth / 2, y + 9.5, { align: 'center' });
 
-    // Sello: placeholder hasta que exista carga de sello propio por médico
-    const stampR = 10.5;
-    const stampCx = margin + stampR;
-    const stampCy = pageHeight - 44 + 5;
-    doc.setDrawColor(159, 179, 207);
-    doc.setLineDashPattern([1, 1], 0);
-    doc.circle(stampCx, stampCy, stampR, 'S');
-    doc.setLineDashPattern([], 0);
-    doc.setFontSize(6);
-    doc.setTextColor(159, 179, 207);
-    doc.text('SELLO', stampCx, stampCy - 1, { align: 'center' });
-    doc.text('Y FIRMA', stampCx, stampCy + 3, { align: 'center' });
+    // Sin sello aparte: la firma digital + nombre + matrícula ya cumplen
+    // esa función (lo decidió así Marce, para no duplicar innecesariamente).
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
