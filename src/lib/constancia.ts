@@ -93,13 +93,18 @@ export async function buildConstanciaDoc(opts: BuildConstanciaOpts): Promise<jsP
   doc.setTextColor(28, 42, 63);
   doc.text(bodyText, margin, 66, { align: 'justify', maxWidth: contentWidth, lineHeightFactor: 1.55 } as any);
 
-  // Firma: la del médico que informó el turno si ya hay uno asignado;
-  // si no, la del usuario logueado que está generando la constancia.
+  // Firma: siempre la del médico del estudio, no la de quien genera el documento.
+  // 1) El médico que ya informó el turno (reportedBy), si existe.
+  // 2) Si no, el médico asignado/agendado al turno (doctorId) — cubre turnos
+  //    pendientes o en estudio, donde todavía no hay informe.
+  // 3) Solo como último recurso (turnos viejos sin médico asignado), el
+  //    usuario logueado que está generando la constancia.
   let pdfProfile: SigningProfile | null | undefined = currentProfile;
   let pdfEmail = currentUserEmail || '';
-  if (appointment.reportedBy && appointment.reportedBy !== currentUserId) {
+  const signingDoctorId = appointment.reportedBy || appointment.doctorId || null;
+  if (signingDoctorId && signingDoctorId !== currentUserId) {
     const { data: doctorProfile } = await supabase
-      .from('profiles').select('*').eq('user_id', appointment.reportedBy).single();
+      .from('profiles').select('*').eq('user_id', signingDoctorId).single();
     if (doctorProfile) { pdfProfile = doctorProfile as any; pdfEmail = (doctorProfile as any).email || ''; }
   }
   const signatureImgSrc = SIGNATURE_IMAGES[pdfEmail];
