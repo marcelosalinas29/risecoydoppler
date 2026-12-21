@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           arrival_state: string | null
           asistio: boolean
+          cortesia: boolean
           created_at: string
           created_by: string | null
           date: string
@@ -41,6 +42,7 @@ export type Database = {
         Insert: {
           arrival_state?: string | null
           asistio?: boolean
+          cortesia?: boolean
           created_at?: string
           created_by?: string | null
           date: string
@@ -63,6 +65,7 @@ export type Database = {
         Update: {
           arrival_state?: string | null
           asistio?: boolean
+          cortesia?: boolean
           created_at?: string
           created_by?: string | null
           date?: string
@@ -395,6 +398,7 @@ export type Database = {
         Row: {
           age: number
           apellido: string | null
+          cortesia: boolean
           created_at: string
           created_by: string | null
           dni: string | null
@@ -411,6 +415,7 @@ export type Database = {
         Insert: {
           age: number
           apellido?: string | null
+          cortesia?: boolean
           created_at?: string
           created_by?: string | null
           dni?: string | null
@@ -426,6 +431,7 @@ export type Database = {
         Update: {
           age?: number
           apellido?: string | null
+          cortesia?: boolean
           created_at?: string
           created_by?: string | null
           dni?: string | null
