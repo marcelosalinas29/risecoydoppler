@@ -28,13 +28,16 @@ export type Database = {
           images: Json | null
           observations: string | null
           patient_id: string
+          rejoined_at: string | null
           report: string | null
           reported_by: string | null
           sobreturno_acordado_con: string | null
           status: string
           study_type: string
           time: string
+          was_bypassed: boolean
         }
+        ComputedFields: never
         Insert: {
           arrival_state?: string | null
           asistio?: boolean
@@ -48,12 +51,14 @@ export type Database = {
           images?: Json | null
           observations?: string | null
           patient_id: string
+          rejoined_at?: string | null
           report?: string | null
           reported_by?: string | null
           sobreturno_acordado_con?: string | null
           status?: string
           study_type?: string
           time: string
+          was_bypassed?: boolean
         }
         Update: {
           arrival_state?: string | null
@@ -68,12 +73,14 @@ export type Database = {
           images?: Json | null
           observations?: string | null
           patient_id?: string
+          rejoined_at?: string | null
           report?: string | null
           reported_by?: string | null
           sobreturno_acordado_con?: string | null
           status?: string
           study_type?: string
           time?: string
+          was_bypassed?: boolean
         }
         Relationships: [
           {
@@ -89,17 +96,18 @@ export type Database = {
         Row: {
           action: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           entity: string
           entity_id: string | null
           id: string
           patient_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           entity: string
           entity_id?: string | null
           id?: string
@@ -109,7 +117,7 @@ export type Database = {
         Update: {
           action?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           entity?: string
           entity_id?: string | null
           id?: string
@@ -126,6 +134,7 @@ export type Database = {
           id: string
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -150,6 +159,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           author_name: string
           content: string
@@ -175,6 +185,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           author_name: string
           completed?: boolean
@@ -206,6 +217,7 @@ export type Database = {
           reason: string | null
           start_time: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -242,6 +254,7 @@ export type Database = {
           id: string
           start_time: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -264,20 +277,21 @@ export type Database = {
       }
       doctor_settings: {
         Row: {
-          default_templates: Json
-          report_style: Json
+          default_templates: NonNullable<Json>
+          report_style: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          default_templates?: Json
-          report_style?: Json
+          default_templates?: NonNullable<Json>
+          report_style?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
         Update: {
-          default_templates?: Json
-          report_style?: Json
+          default_templates?: NonNullable<Json>
+          report_style?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -293,6 +307,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -331,6 +346,7 @@ export type Database = {
           patient_id: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           archivo_hash?: string | null
           archivo_nombre: string
@@ -391,6 +407,7 @@ export type Database = {
           obra_social: string | null
           phone: string
         }
+        ComputedFields: never
         Insert: {
           age: number
           apellido?: string | null
@@ -438,6 +455,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -476,6 +494,7 @@ export type Database = {
           report: string
           saved_by: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id: string
           created_at?: string
@@ -506,6 +525,7 @@ export type Database = {
           marked_at: string
           marked_by: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id: string
           marked_at?: string
@@ -521,15 +541,16 @@ export type Database = {
       tmp_signed_url_migration: {
         Row: {
           id: string
-          urls: Json
+          urls: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           id: string
-          urls: Json
+          urls: NonNullable<Json>
         }
         Update: {
           id?: string
-          urls?: Json
+          urls?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -539,6 +560,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -579,7 +601,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      purge_old_communication_records: { Args: never; Returns: undefined }
+      purge_old_communication_records: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "doctor" | "secretary" | "viewer"
