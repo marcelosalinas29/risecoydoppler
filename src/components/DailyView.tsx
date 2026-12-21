@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useClinicStore } from '@/store/useClinicStore';
 import { useScheduleStore } from '@/store/useScheduleStore';
 import { toast } from 'sonner';
-import { Save, Edit2, X, ClipboardList, Plus, Trash2, CalendarDays, UserCheck, Lock, IdCard, Download, Send } from 'lucide-react';
+import { Save, Edit2, X, ClipboardList, Plus, Trash2, CalendarDays, UserCheck, Lock, IdCard, Download, Send, Star } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -521,7 +521,8 @@ const DailyView = ({ appointments, selectedDate, doctorSlots, patientsWithHistor
                             <Input value={editData.patientName} onChange={(e) => setEditData(d => ({ ...d, patientName: e.target.value.toUpperCase() }))} className="h-7 text-xs uppercase" placeholder="Nombre" />
                           ) : (
                             <span className="flex flex-col gap-0.5">
-                              <span className="font-semibold text-foreground cursor-pointer hover:text-primary transition-colors" onClick={() => navigate(`/appointment/${apt.id}`)}>
+                              <span className="font-semibold text-foreground cursor-pointer hover:text-primary transition-colors flex items-center gap-1" onClick={() => navigate(`/appointment/${apt.id}`)}>
+                                {apt.cortesia && <Star className="w-3 h-3 fill-amber-400 text-amber-500 shrink-0" title="Cortesía (sin cargo)" />}
                                 {apt.patient.name}
                               </span>
                               {hasIncompleteData(apt.patient) && (

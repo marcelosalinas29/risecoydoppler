@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ArrowLeft, History, PanelRightClose, PanelRightOpen, Phone, Calendar, FileText, ImagePlus, Send, Download, Trash2, ChevronDown, ChevronLeft, ChevronRight, Edit2, Save, Pencil, Mic, Sparkles, X, ZoomIn, IdCard } from 'lucide-react';
+import { ArrowLeft, History, PanelRightClose, PanelRightOpen, Phone, Calendar, FileText, ImagePlus, Send, Download, Trash2, ChevronDown, ChevronLeft, ChevronRight, Edit2, Save, Pencil, Mic, Sparkles, X, ZoomIn, IdCard, Star } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import PreviousStudiesSection from '@/components/PreviousStudiesSection';
 import { useScheduleStore } from '@/store/useScheduleStore';
@@ -77,6 +77,7 @@ const AppointmentPage = () => {
   const updateAppointmentReport = useClinicStore((s) => s.updateAppointmentReport);
   const updateAppointmentStudyType = useClinicStore((s) => s.updateAppointmentStudyType);
   const updateAppointmentSchedule = useClinicStore((s) => s.updateAppointmentSchedule);
+  const updateAppointmentCortesia = useClinicStore((s) => s.updateAppointmentCortesia);
   const updatePatient = useClinicStore((s) => s.updatePatient);
   const addImagesToAppointment = useClinicStore((s) => s.addImagesToAppointment);
   const addStorageImagesToAppointment = useClinicStore((s) => s.addStorageImagesToAppointment);
@@ -84,7 +85,7 @@ const AppointmentPage = () => {
   const removeStorageImage = useClinicStore((s) => s.removeStorageImage);
   const getPatientAppointments = useClinicStore((s) => s.getPatientAppointments);
   const getAppointment = useClinicStore((s) => s.getAppointment);
-  const { profile, isSecretary, isViewer, isAdmin, user } = useAuth();
+  const { profile, isSecretary, isViewer, isAdmin, isDoctor, user } = useAuth();
   const isReadOnly = isSecretary || isViewer;
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Un informe ya realizado solo lo edita el médico que lo hizo (los informes viejos sin médico registrado quedan editables)
@@ -1202,6 +1203,30 @@ const AppointmentPage = () => {
                 <Button variant="ghost" size="icon" className="h-9 w-9" title="Editar datos del paciente" aria-label="Editar datos del paciente" onClick={() => setEditingPatient(true)}>
                   <Pencil className="w-4 h-4 text-muted-foreground" />
                 </Button>
+              ) : null}
+              {isDoctor ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost" size="icon" className="h-9 w-9"
+                      title="Cortesía (sin cargo)" aria-label="Cortesía (sin cargo)"
+                    >
+                      <Star className={`w-4 h-4 ${(currentAppointment.cortesia || appointment.patient.cortesia) ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground'}`} />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => updateAppointmentCortesia(currentAppointment.id, !currentAppointment.cortesia)}>
+                      <Star className="w-3.5 h-3.5 mr-2" />
+                      {currentAppointment.cortesia ? 'Quitar cortesía de este turno' : 'Marcar este turno como cortesía'}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => updatePatient(appointment.patient.id, { cortesia: !appointment.patient.cortesia })}>
+                      <Star className="w-3.5 h-3.5 mr-2" />
+                      {appointment.patient.cortesia ? 'Quitar cortesía permanente del paciente' : 'Marcar paciente como cortesía permanente'}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : currentAppointment.cortesia ? (
+                <Star className="w-4 h-4 fill-amber-400 text-amber-500 shrink-0" aria-label="Cortesía (sin cargo)" />
               ) : null}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

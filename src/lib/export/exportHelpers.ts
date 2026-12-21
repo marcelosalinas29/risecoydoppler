@@ -45,6 +45,7 @@ export function pdfFileName(a: { id: string; date: string; study_type: string },
 export interface ExportRow {
   fecha: string; hora: string; paciente: string; dni: string; edad: number | ''; obraSocial: string; telefono: string;
   estudio: string; medico: string; firmo: string; estado: string; llegada: string; observaciones: string; pdf: string;
+  cortesia: string;
 }
 
 export function buildRows(
@@ -62,6 +63,7 @@ export function buildRows(
         medico: (a.doctor_id && names[a.doctor_id]) || '', firmo: (a.reported_by && names[a.reported_by]) || '',
         estado: STATUS_ES[a.status] || a.status || '', llegada: arrival ? ARRIVAL_ES[arrival] || arrival : '',
         observaciones: a.observations || '', pdf: hasPdf ? `informes_pdf/${pdfFileName(a, p?.name || 'paciente')}` : '',
+        cortesia: a.cortesia ? 'Sí' : 'No',
       };
     });
 }

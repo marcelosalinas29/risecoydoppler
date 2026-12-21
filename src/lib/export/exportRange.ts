@@ -12,7 +12,7 @@ export async function runExport(root: FileSystemDirectoryHandle, from: string, t
   const appts: any[] = [];
   for (let page = 0; ; page++) {
     const { data, error } = await db.from('appointments')
-      .select('id, patient_id, study_type, status, date, time, observations, reported_by, asistio, arrival_state, doctor_id')
+      .select('id, patient_id, study_type, status, date, time, observations, reported_by, asistio, arrival_state, doctor_id, cortesia')
       .gte('date', from).lte('date', to).order('date').order('id').range(page * 1000, page * 1000 + 999);
     if (error) throw new Error(`turnos: ${error.message}`);
     appts.push(...(data || []));
@@ -66,7 +66,7 @@ async function buildWorkbook(rows: ExportRow[], from: string, to: string): Promi
     { header: 'DNI', key: 'dni', width: 12 }, { header: 'Edad', key: 'edad', width: 7 }, { header: 'Obra social', key: 'obraSocial', width: 20 },
     { header: 'Teléfono', key: 'telefono', width: 15 }, { header: 'Estudio', key: 'estudio', width: 28 }, { header: 'Médico', key: 'medico', width: 24 },
     { header: 'Firmó el informe', key: 'firmo', width: 24 }, { header: 'Estado', key: 'estado', width: 13 }, { header: 'Llegada', key: 'llegada', width: 16 },
-    { header: 'Observaciones', key: 'observaciones', width: 30 }, { header: 'Informe PDF', key: 'pdf', width: 14 },
+    { header: 'Observaciones', key: 'observaciones', width: 30 }, { header: 'Informe PDF', key: 'pdf', width: 14 }, { header: 'Cortesía', key: 'cortesia', width: 10 },
   ];
   for (const r of rows) {
     const row = ws.addRow({ ...r, pdf: '' });
@@ -74,14 +74,14 @@ async function buildWorkbook(rows: ExportRow[], from: string, to: string): Promi
   }
   ws.getRow(1).font = { bold: true };
   ws.views = [{ state: 'frozen', ySplit: 1 }];
-  ws.autoFilter = { from: 'A1', to: 'N1' };
+  ws.autoFilter = { from: 'A1', to: 'O1' };
   ws.eachRow((row, n) => { if (n > 1) row.getCell('pdf').font = { color: { argb: 'FF0563C1' }, underline: true }; });
 
   const rs = wb.addWorksheet('Resumen');
   rs.columns = [{ width: 34 }, { width: 12 }];
   rs.addRow([`Período: ${from} a ${to}`]).font = { bold: true };
   rs.addRow(['Total de turnos', rows.length]);
-  const blocks: [string, keyof ExportRow][] = [['Por estado', 'estado'], ['Por tipo de estudio', 'estudio'], ['Por médico', 'medico'], ['Por obra social', 'obraSocial'], ['Por día', 'fecha']];
+  const blocks: [string, keyof ExportRow][] = [['Por estado', 'estado'], ['Por tipo de estudio', 'estudio'], ['Por médico', 'medico'], ['Por obra social', 'obraSocial'], ['Por cortesía', 'cortesia'], ['Por día', 'fecha']];
   for (const [title, key] of blocks) {
     rs.addRow([]); rs.addRow([title, 'Cantidad']).font = { bold: true };
     const list = key === 'fecha' ? countBy(rows, key).sort((a, b) => a[0].localeCompare(b[0])) : countBy(rows, key);

@@ -28,6 +28,7 @@ export interface Patient {
   obraSocial?: string;
   dniTipo?: string; // 'DNI' | 'PASAPORTE' | 'OTRO'
   dniMaterno?: boolean; // recién nacido que usa el DNI de la madre
+  cortesia?: boolean; // paciente "cortesía" permanente: sus turnos nuevos nacen sin cargo (ver Appointment.cortesia)
 }
 
 export interface Appointment {
@@ -51,6 +52,7 @@ export interface Appointment {
   doctorId?: string | null; // médico asignado al turno (los turnos viejos no tienen)
   sobreturnoAcordadoCon?: string | null; // con quién se acordó un sobreturno fuera del horario del médico
   esSobreturno?: boolean; // se atiende por encima de la agenda: no ocupa ni bloquea horarios
+  cortesia?: boolean; // turno "cortesía": no se factura/cobra (salvo que tenga obra social/prepaga que cubra); nace copiando patient.cortesia, pero se puede tildar/destildar por turno
 }
 
 export function normalizeDni(dni?: string | null): string {

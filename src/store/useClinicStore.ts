@@ -36,7 +36,8 @@ interface ClinicStore {
   getPatientAppointments: (patientId: string) => Appointment[];
   searchPatients: (query: string) => Patient[];
   searchPatientsRemote: (query: string) => Promise<void>;
-  updatePatient: (id: string, data: Partial<Pick<Patient, 'name' | 'phone' | 'dni' | 'obraSocial' | 'fechaNacimiento' | 'dniMaterno'>>) => Promise<void>;
+  updatePatient: (id: string, data: Partial<Pick<Patient, 'name' | 'phone' | 'dni' | 'obraSocial' | 'fechaNacimiento' | 'dniMaterno' | 'cortesia'>>) => Promise<void>;
+  updateAppointmentCortesia: (id: string, cortesia: boolean) => Promise<void>;
   getAppointment: (id: string) => Appointment | undefined;
   getPatient: (id: string) => Patient | undefined;
   findPatientByDni: (dni: string) => Promise<Patient | null>;
@@ -44,7 +45,7 @@ interface ClinicStore {
 }
 
 const APPOINTMENTS_WINDOW_DAYS = 180;
-const APPOINTMENT_LIST_COLUMNS = 'id, patient_id, study_type, status, date, time, observations, reported_by, asistio, arrival_state, was_bypassed, rejoined_at, created_at, created_by, doctor_id, es_sobreturno, sobreturno_acordado_con, patients(*)';
+const APPOINTMENT_LIST_COLUMNS = 'id, patient_id, study_type, status, date, time, observations, reported_by, asistio, arrival_state, was_bypassed, rejoined_at, created_at, created_by, doctor_id, es_sobreturno, sobreturno_acordado_con, cortesia, patients(*)';
 
 function mapPatient(p: any): Patient {
   return {
@@ -57,6 +58,7 @@ function mapPatient(p: any): Patient {
     obraSocial: p.obra_social || '',
     dniTipo: p.dni_tipo || 'DNI',
     dniMaterno: !!p.dni_materno,
+    cortesia: !!p.cortesia,
   };
 }
 
@@ -82,6 +84,7 @@ function mapAppointment(a: any): Appointment {
     doctorId: a.doctor_id ?? null,
     esSobreturno: !!a.es_sobreturno,
     sobreturnoAcordadoCon: a.sobreturno_acordado_con ?? null,
+    cortesia: !!a.cortesia,
   };
 }
 
@@ -196,6 +199,7 @@ export const useClinicStore = create<ClinicStore>()((set, get) => ({
         obra_social: data.obraSocial || '',
         dni_tipo: data.dniTipo || 'DNI',
         dni_materno: !!data.dniMaterno,
+        cortesia: !!data.cortesia,
       } as any)
       .select()
       .single();
@@ -209,6 +213,9 @@ export const useClinicStore = create<ClinicStore>()((set, get) => ({
   },
 
   addAppointment: async (data) => {
+    // El turno nuevo nace con la cortesía "permanente" del paciente (si la tiene cargada),
+    // salvo que se indique explícitamente lo contrario; después se puede tildar/destildar por turno.
+    const inheritedCortesia = get().patients.find((p) => p.id === data.patientId)?.cortesia;
     const { data: inserted, error } = await supabase
       .from('appointments')
       .insert({
@@ -221,6 +228,7 @@ export const useClinicStore = create<ClinicStore>()((set, get) => ({
         doctor_id: data.doctorId || null,
         es_sobreturno: !!data.esSobreturno,
         sobreturno_acordado_con: data.sobreturnoAcordadoCon?.trim() || null,
+        cortesia: !!inheritedCortesia,
         report: '',
         images: [],
       } as any)
@@ -343,6 +351,15 @@ export const useClinicStore = create<ClinicStore>()((set, get) => ({
         appointments: s.appointments.map((a) => (a.id === id ? { ...a, asistio } : a)),
       }));
     }
+  },
+
+  updateAppointmentCortesia: async (id, cortesia) => {
+    trackMutation(id);
+    const { error } = await supabase.from('appointments').update({ cortesia } as any).eq('id', id);
+    if (error) throw error;
+    set((s) => ({
+      appointments: s.appointments.map((a) => (a.id === id ? { ...a, cortesia } : a)),
+    }));
   },
 
   setArrivalState: async (id, state) => {
@@ -543,6 +560,7 @@ export const useClinicStore = create<ClinicStore>()((set, get) => ({
     if (data.dni !== undefined) updateData.dni = data.dni;
     if (data.dniMaterno !== undefined) updateData.dni_materno = data.dniMaterno;
     if (data.obraSocial !== undefined) updateData.obra_social = data.obraSocial;
+    if (data.cortesia !== undefined) updateData.cortesia = data.cortesia;
     if (data.fechaNacimiento !== undefined) {
       updateData.fecha_nacimiento = data.fechaNacimiento;
       updateData.age = calcularEdad(data.fechaNacimiento);
