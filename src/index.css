@@ -29,8 +29,8 @@
     --header: 217 70% 20%;
     --primary-end: 223 72% 38%;
     --status-pending: 227 85% 46%;
-    --status-in-study: 217 70% 32%;
-    --status-reported: 194 85% 31%;
+    --status-in-study: 42 90% 38%;
+    --status-reported: 271 55% 42%;
     --status-sent: 158 78% 29%;
     --status-arrived: 158 78% 29%;
     --status-late: 35 96% 32%;
@@ -68,6 +68,12 @@
     --status-in-study-strong: 210 90% 48%;
     --status-reported-strong: 191 96% 39%;
     --status-sent-strong: 168 86% 36%;
+    /* Colores exclusivos de la pastilla de estado (columna "Estado") dentro
+       de la tabla de agenda — a propósito NO se reutilizan para el acento
+       de color de la fila/casillero (ver --status-in-study-strong/
+       --status-reported-strong arriba, que siguen usándose para eso). */
+    --status-in-study-badge: 42 95% 48%;
+    --status-reported-badge: 271 80% 55%;
     --agenda-tint: .12;
     --agenda-pill-lightness: 30%;
     --agenda-next-start: 225 63% 12%;
@@ -113,8 +119,8 @@
     --header: 225 63% 12%;
     --primary-end: 225 78% 47%;
     --status-pending: 221 100% 75%;
-    --status-in-study: 214 100% 77%;
-    --status-reported: 199 100% 70%;
+    --status-in-study: 42 95% 68%;
+    --status-reported: 271 85% 78%;
     --status-sent: 158 70% 65%;
     --status-arrived: 158 70% 65%;
     --status-late: 39 100% 70%;
@@ -338,8 +344,8 @@
   background: linear-gradient(90deg, hsl(var(--arrival-color) / var(--agenda-tint)), transparent 48%, hsl(var(--arrival-color) / var(--agenda-tint))) hsl(var(--card));
 }
 .agenda-table .status-badge-pending { --badge-status: var(--status-pending-strong); }
-.agenda-table .status-badge-in-study { --badge-status: var(--status-in-study-strong); }
-.agenda-table .status-badge-reported { --badge-status: var(--status-reported-strong); }
+.agenda-table .status-badge-in-study { --badge-status: var(--status-in-study-badge); }
+.agenda-table .status-badge-reported { --badge-status: var(--status-reported-badge); }
 .agenda-table .status-badge-sent { --badge-status: var(--status-sent-strong); }
 .agenda-table .status-badge-missed { --badge-status: var(--status-missed-strong); }
 .agenda-table .status-badge-cancelled { --badge-status: var(--status-cancelled-strong); }
