@@ -29,8 +29,8 @@
     --header: 217 70% 20%;
     --primary-end: 223 72% 38%;
     --status-pending: 227 85% 46%;
-    --status-in-study: 217 70% 32%;
-    --status-reported: 194 85% 31%;
+    --status-in-study: 271 55% 42%;
+    --status-reported: 325 65% 38%;
     --status-sent: 158 78% 29%;
     --status-arrived: 158 78% 29%;
     --status-late: 35 96% 32%;
@@ -65,8 +65,8 @@
     --status-missed-strong: 0 84% 60%;
     --status-cancelled-strong: 215 16% 47%;
     --status-pending-strong: 227 100% 59%;
-    --status-in-study-strong: 210 90% 48%;
-    --status-reported-strong: 191 96% 39%;
+    --status-in-study-strong: 271 80% 55%;
+    --status-reported-strong: 325 80% 48%;
     --status-sent-strong: 168 86% 36%;
     --agenda-tint: .12;
     --agenda-pill-lightness: 30%;
@@ -113,8 +113,8 @@
     --header: 225 63% 12%;
     --primary-end: 225 78% 47%;
     --status-pending: 221 100% 75%;
-    --status-in-study: 214 100% 77%;
-    --status-reported: 199 100% 70%;
+    --status-in-study: 271 85% 78%;
+    --status-reported: 325 85% 72%;
     --status-sent: 158 70% 65%;
     --status-arrived: 158 70% 65%;
     --status-late: 39 100% 70%;
@@ -170,6 +170,7 @@
   .status-badge-arrived { --badge-status: var(--status-arrived); }
   .status-badge-late { --badge-status: var(--status-late); }
   .status-badge-missed { --badge-status: var(--status-missed); }
+  .status-badge-cancelled { --badge-status: var(--status-cancelled-strong); }
   [class*="status-badge-"] {
     color: hsl(var(--badge-status));
     background: hsl(var(--badge-status) / 0.08);
