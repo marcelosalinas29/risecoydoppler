@@ -343,16 +343,20 @@
 .agenda-row[data-occupied="true"] {
   background: linear-gradient(90deg, hsl(var(--arrival-color) / var(--agenda-tint)), transparent 48%, hsl(var(--arrival-color) / var(--agenda-tint))) hsl(var(--card));
 }
-.agenda-table .status-badge-pending { --badge-status: var(--status-pending-strong); }
-.agenda-table .status-badge-in-study { --badge-status: var(--status-in-study-badge); }
-.agenda-table .status-badge-reported { --badge-status: var(--status-reported-badge); }
-.agenda-table .status-badge-sent { --badge-status: var(--status-sent-strong); }
-.agenda-table .status-badge-missed { --badge-status: var(--status-missed-strong); }
-.agenda-table .status-badge-cancelled { --badge-status: var(--status-cancelled-strong); }
+.agenda-table .status-badge-pending { --badge-status: var(--status-pending-strong); --badge-pill-text: 227 100% var(--agenda-pill-lightness); }
+.agenda-table .status-badge-in-study { --badge-status: var(--status-in-study-badge); --badge-pill-text: 42 95% var(--agenda-pill-lightness); }
+.agenda-table .status-badge-reported { --badge-status: var(--status-reported-badge); --badge-pill-text: 271 80% var(--agenda-pill-lightness); }
+.agenda-table .status-badge-sent { --badge-status: var(--status-sent-strong); --badge-pill-text: 168 86% var(--agenda-pill-lightness); }
+.agenda-table .status-badge-missed { --badge-status: var(--status-missed-strong); --badge-pill-text: 0 84% var(--agenda-pill-lightness); }
+.agenda-table .status-badge-cancelled { --badge-status: var(--status-cancelled-strong); --badge-pill-text: 215 16% var(--agenda-pill-lightness); }
 .agenda-table [class*="status-badge-"] {
   background: hsl(var(--badge-status) / .18);
   border-color: hsl(var(--badge-status) / .55);
-  color: hsl(from hsl(var(--badge-status)) h s var(--agenda-pill-lightness));
+  /* Color de texto fijado con la misma fórmula que antes (mismo tono/saturación
+     del badge, luminosidad fija vía --agenda-pill-lightness), pero sin depender
+     de la sintaxis "hsl(from ...)" por si el navegador del consultorio es viejo
+     y no la soporta bien. */
+  color: hsl(var(--badge-pill-text, var(--badge-status)));
 }
 .agenda-table [class*="status-badge-"]::before { width: 7px; height: 7px; }
 .agenda-next { background: linear-gradient(120deg, hsl(var(--agenda-next-start)), hsl(var(--agenda-next-end))); color: hsl(var(--agenda-next-foreground)); box-shadow: var(--shadow-agenda-next); }
