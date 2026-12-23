@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/components/AppLayout';
+import CambiarContrasena from '@/components/CambiarContrasena';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -226,6 +227,8 @@ const ProfilePage = () => {
             </Button>
           </div>
         </div>
+
+        <CambiarContrasena />
 
         <Button variant="outline" className="w-full" onClick={() => navigate(-1)}>
           Volver
