@@ -522,7 +522,7 @@ const DailyView = ({ appointments, selectedDate, doctorSlots, patientsWithHistor
                           ) : (
                             <span className="flex flex-col gap-0.5">
                               <span className="font-semibold text-foreground cursor-pointer hover:text-primary transition-colors flex items-center gap-1" onClick={() => navigate(`/appointment/${apt.id}`)}>
-                                {apt.cortesia && <Star className="w-3 h-3 fill-amber-400 text-amber-500 shrink-0" title="Cortesía (sin cargo)" />}
+                                {apt.cortesia && <span className="shrink-0 inline-flex" title="Cortesía (sin cargo)"><Star className="w-3 h-3 fill-amber-400 text-amber-500" aria-label="Cortesía (sin cargo)" /></span>}
                                 {apt.patient.name}
                               </span>
                               {hasIncompleteData(apt.patient) && (
